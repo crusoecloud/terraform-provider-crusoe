@@ -1,21 +1,61 @@
 include:
-  - project: 'crusoeenergy/tools'
-    file: '/templates/go.gitlab-ci.yml'
+  - component: $CI_SERVER_FQDN/crusoeenergy/tools/mise@master
+  - component: $CI_SERVER_FQDN/crusoeenergy/tools/go@master
+    inputs:
+      tag_version: "false"
+
+# Release helpers use the shared image's bash/git/curl/jq without Go setup.
+# prepare_release also needs the configured Go tool to render the changelog.
+default:
+  image: ${CI_REGISTRY}/crusoeenergy/devx/pangaea/ci/mise:main
 
 variables:
-  CI_IMAGE: registry.gitlab.com/crusoeenergy/tools/go-ci-1.26
-  # The go-ci images (official golang base) set GOTOOLCHAIN=local, which can't
-  # fetch the Go version go.mod requires. auto downloads it.
+  PLATFORMS: "linux/amd64"
   GOTOOLCHAIN: auto
 
-test_and_lint:
+# Keep the existing provider checks on main/release, MRs, and custom tags.
+# The standard lint job is MR-only, and standard Go jobs omit schedules.
+.provider_checks:
   rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "release"'
-      changes: !reference [.code-changes, changes]
-    - if: '$CI_MERGE_REQUEST_ID'
-      changes: !reference [.code-changes, changes]
-    # don't run CI for semver tags, do run it for custom tags
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "release" || $CI_MERGE_REQUEST_ID'
     - if: '$CI_COMMIT_TAG && $CI_COMMIT_TAG !~ /^(.+\/)?v[0-9]+\.[0-9]+\.[0-9]+$/'
+
+.go_rules:
+  rules: !reference [.provider_checks, rules]
+
+pre_go_deps:
+  rules:
+    - if: '$GOARCH != "amd64"'
+      when: never
+    - !reference [.provider_checks, rules]
+
+versions:
+  rules: !reference [.provider_checks, rules]
+
+go_build:
+  rules:
+    - if: '$GOOS != "linux" || $GOARCH != "amd64"'
+      when: never
+    - !reference [.provider_checks, rules]
+
+go_test_race:
+  rules: !reference [.provider_checks, rules]
+
+golangci_lint:
+  rules: !reference [.provider_checks, rules]
+  script:
+    - mise run go:lint:check -- --timeout=20m0s ./...
+
+# Terraform-download failures have historically been tolerated; generated
+# documentation drift remains blocking. make docs is the strict local check.
+go_generate:
+  script:
+    - mise run docs:check
+
+# Public docs/releases are owned by the signed GitHub release workflow.
+go_publish_docs:
+  rules:
+    - when: never
 
 # Every merge request needs a changelog fragment in .changelog/, unless it is
 # labelled skip-changelog or only touches files no customer can notice; see
@@ -53,6 +93,7 @@ changelog_release_check:
 # merge request pipeline they appear as manual jobs when their scripts change,
 # run without the bot and keep what they would have pushed as artifacts.
 prepare_release:
+  extends: .mise
   stage: build
   needs: []
   manual_confirmation: >-
@@ -82,9 +123,18 @@ prepare_release:
       - release-prep-mr.md
 
 cut_release_candidate:
+  extends: .mise
   stage: deploy
   needs:
-    - job: test_and_lint
+    - job: go_test
+      optional: true
+    - job: go_test_race
+      optional: true
+    - job: golangci_lint
+      optional: true
+    - job: go_generate
+      optional: true
+    - job: go_mod_tidy
       optional: true
   rules:
     # Pushes only: rules:changes is true on every web, scheduled or API
@@ -111,10 +161,6 @@ cut_release_candidate:
 # merges into the release branch, and we will only ever
 # want to tag them using that job.
 tag_semver:
-  rules:
-    - when: never
-
-pages:
   rules:
     - when: never
 
@@ -229,3 +275,8 @@ notify_docs:
     forward:
       pipeline_variables: true
   allow_failure: true
+
+# This provider has no GitLab Pages publication.
+publish_pages:
+  rules:
+    - when: never

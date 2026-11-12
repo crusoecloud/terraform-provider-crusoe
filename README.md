@@ -178,6 +178,17 @@ provider_installation {
 }
 ```
 
+Run `mise install` once to bootstrap the project tools. Go follows `go.mod`;
+`mise.toml` pins the linter, Terraform, and documentation helpers. Existing Make
+targets delegate to mise, and shared tasks can also be called directly, for example
+`mise run go:test:cover` and `mise run go:lint:check`.
+
+GitLab uses the shared Go coverage, race, tidy, and lint jobs. Reports use the
+shared `junit.xml`, `coverage.*`, and `gl-code-quality-report.json` paths. `make
+test-ci BUILDTAGS=...` retains test-tag selection. The signed GitHub release,
+Terraform Registry publication, release preparation jobs, and docs notification
+workflow continue to use the existing release branch and scripts.
+
 Run `make install` to build a provider and install it into your go-path. Then, you should be able to run `terraform apply` with the provided examples. (Under mise this lands in mise's Go bin, which is where the `$GOPATH/bin/` override above resolves, so the snippet works unchanged.)
 
 Other common commands are: `terraform init` to initialize your working directory, and `terraform plan` to preview changes without applying them. 

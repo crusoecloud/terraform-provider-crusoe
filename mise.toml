@@ -1,21 +1,50 @@
-# mise toolchain for the Crusoe Terraform provider.
-# Install everything with:  mise install
-# Then `make build` / `make dev` / `make docs` will find the right tools on PATH.
-#
-# Requires mise to be active in your shell. Either add this to ~/.zshrc:
-#   eval "$(mise activate zsh)"
-# or run commands ad hoc with:  mise exec -- make build
+[settings]
+experimental = true
+idiomatic_version_file_enable_tools = ["go"]
+
+[task_config]
+includes = [
+  "git::https://git@gitlab.com/crusoeenergy/tools.git//tasks/go.toml?ref=master",
+]
 
 [tools]
-# Matches the `go` directive in go.mod, which CI and the release workflow follow.
-go = "1.27.3"
-
-# Matches GOLANGCI_VERSION in the Makefile and the CI golangci-lint action.
-golangci-lint = "2.15.0"
-
-# Matches the terraform version currently in use locally.
+golangci-lint = "{{ env.GOLANGCI_VERSION | default(value='2.15.0') }}"
 terraform = "1.15.6"
+"go:github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs" = "{{ env.TFPLUGINDOCS_VERSION | default(value='v0.18.0') }}"
+"go:github.com/boumenot/gocover-cobertura" = "{{ env.GOCOVER_VERSION | default(value='1.4.0') }}"
 
-# Doc generator invoked by `go generate` / `make docs`.
-# Matches TFPLUGINDOCS_VERSION in the Makefile. Built with the mise-managed Go.
-"go:github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs" = "v0.18.0"
+[tasks.dev]
+description = "Run local tests, lint and generated documentation checks"
+run = [
+  "GO_TEST_BUILD_FLAGS='-count=1 -parallel=4' mise run go:test",
+  { task = "go:lint:check" },
+  { task = "go:generate:check" },
+]
+
+[tasks.precommit]
+description = "Run local tests and apply configured lint fixes"
+run = [
+  "GO_TEST_BUILD_FLAGS='-count=1 -parallel=4' mise run go:test",
+  { task = "go:lint" },
+]
+
+[tasks."check:all"]
+description = "Run the checks exposed by make ci"
+run = [
+  { task = "go:mod-tidy:check" },
+  { task = "go:test:cover" },
+  { task = "go:test:race" },
+  { task = "go:lint:check" },
+  { task = "docs:check" },
+]
+
+[tasks."docs:check"]
+description = "Preserve the CI documentation check when Terraform downloads fail"
+run = """
+go generate ./... || true
+git diff --exit-code -- docs/
+"""
+
+[tasks."ci:pre-install"]
+description = "Provide SSH signing utilities for the existing release helpers"
+run = "apk add --no-cache openssh-client"
