@@ -188,6 +188,8 @@ shared `junit.xml`, `coverage.*`, and `gl-code-quality-report.json` paths. `make
 test-ci BUILDTAGS=...` retains test-tag selection. The signed GitHub release,
 Terraform Registry publication, release preparation jobs, and docs notification
 workflow continue to use the existing release branch and scripts.
+Standalone CI release helpers reuse the shared mise image without tool setup;
+release jobs that need Go still extend the shared mise job.
 
 Run `make install` to build a provider and install it into your go-path. Then, you should be able to run `terraform apply` with the provided examples. (Under mise this lands in mise's Go bin, which is where the `$GOPATH/bin/` override above resolves, so the snippet works unchanged.)
 

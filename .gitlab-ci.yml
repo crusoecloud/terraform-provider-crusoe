@@ -7,7 +7,7 @@ include:
 # Release helpers use the shared image's bash/git/curl/jq without Go setup.
 # prepare_release also needs the configured Go tool to render the changelog.
 default:
-  image: ${CI_REGISTRY}/crusoeenergy/devx/pangaea/ci/mise:main
+  image: !reference [.mise, image]
 
 variables:
   PLATFORMS: "linux/amd64"
