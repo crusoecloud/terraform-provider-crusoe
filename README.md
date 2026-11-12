@@ -160,7 +160,7 @@ terraform plan
 
 To develop the Terraform provider, you'll need a recent version of [golang](https://go.dev/doc/install) installed.
 
-This repository includes a `mise.toml` that pins the Go toolchain along with `golangci-lint`, `terraform`, and `tfplugindocs`. If you use [mise](https://mise.jdx.dev), run `mise install` to provision them; otherwise install a recent version of [golang](https://go.dev/doc/install) yourself.
+This repository uses `mise.toml` to select Go from `go.mod` and pin `golangci-lint`, `terraform`, and `tfplugindocs`. If you use [mise](https://mise.jdx.dev), run `mise install` to provision them; otherwise install a recent version of [golang](https://go.dev/doc/install) yourself.
 
 Add the following to your `~/.terraformrc`
 

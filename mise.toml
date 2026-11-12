@@ -8,10 +8,10 @@ includes = [
 ]
 
 [tools]
-golangci-lint = "{{ env.GOLANGCI_VERSION | default(value='2.15.0') }}"
+golangci-lint = "2.15.0"
 terraform = "1.15.6"
-"go:github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs" = "{{ env.TFPLUGINDOCS_VERSION | default(value='v0.18.0') }}"
-"go:github.com/boumenot/gocover-cobertura" = "{{ env.GOCOVER_VERSION | default(value='1.4.0') }}"
+"go:github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs" = "v0.18.0"
+"go:github.com/boumenot/gocover-cobertura" = "1.4.0"
 
 [tasks.dev]
 description = "Run local tests, lint and generated documentation checks"

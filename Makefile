@@ -1,6 +1,5 @@
 # Go follows go.mod; tool versions and task execution are defined in mise.toml.
 BUILDTAGS :=
-export GOLANGCI_VERSION TFPLUGINDOCS_VERSION GOCOVER_VERSION
 
 default: install
 
