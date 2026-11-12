@@ -183,7 +183,8 @@ Run `mise install` once to bootstrap the project tools. Go follows `go.mod`;
 targets delegate to mise, and shared tasks can also be called directly, for example
 `mise run go:test:cover` and `mise run go:lint:check`.
 
-GitLab uses the shared Go coverage, race, tidy, and lint jobs. Reports use the
+GitLab uses the shared Go coverage, race, tidy, and lint jobs. Lint runs in merge
+requests and merge trains using the shared policy. Reports use the
 shared `junit.xml`, `coverage.*`, and `gl-code-quality-report.json` paths. `make
 test-ci BUILDTAGS=...` retains test-tag selection. The signed GitHub release,
 Terraform Registry publication, release preparation jobs, and docs notification

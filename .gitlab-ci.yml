@@ -13,8 +13,8 @@ variables:
   PLATFORMS: "linux/amd64"
   GOTOOLCHAIN: auto
 
-# Keep the existing provider checks on main/release, MRs, and custom tags.
-# The standard lint job is MR-only, and standard Go jobs omit schedules.
+# Keep provider tests and generated-document checks on main/release, MRs,
+# and custom tags. Lint uses the shared MR and merge-train policy.
 .provider_checks:
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "release" || $CI_MERGE_REQUEST_ID'
@@ -42,7 +42,6 @@ go_test_race:
   rules: !reference [.provider_checks, rules]
 
 golangci_lint:
-  rules: !reference [.provider_checks, rules]
   script:
     - mise run go:lint:check -- --timeout=20m0s ./...
 
