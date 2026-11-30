@@ -23,12 +23,6 @@ variables:
 .go_rules:
   rules: !reference [.provider_checks, rules]
 
-pre_go_deps:
-  rules:
-    - if: '$GOARCH != "amd64"'
-      when: never
-    - !reference [.provider_checks, rules]
-
 versions:
   rules: !reference [.provider_checks, rules]
 
@@ -41,6 +35,9 @@ go_build:
 go_test_race:
   rules: !reference [.provider_checks, rules]
 
+go_mod_tidy:
+  rules: !reference [.provider_checks, rules]
+
 golangci_lint:
   script:
     - mise run go:lint:check -- --timeout=20m0s ./...
@@ -48,6 +45,7 @@ golangci_lint:
 # Terraform-download failures have historically been tolerated; generated
 # documentation drift remains blocking. make docs is the strict local check.
 go_generate:
+  rules: !reference [.provider_checks, rules]
   script:
     - mise run docs:check
 
