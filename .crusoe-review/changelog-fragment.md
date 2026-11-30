@@ -52,6 +52,18 @@ and gets another wrong.
 Do not repeat what CI validates: the fence, the type name, the tag's existence
 in the docs config, the title's 70-character limit.
 
+## The type decides the version
+
+`prepare_release` takes the version of the next release from the fragment
+types (`.changelog/README.md`, "Types"): `breaking-change` a major,
+`feature`, `enhancement` and `deprecation` a minor, the others a patch. So
+check the type against the code as you check the text: a new attribute filed as
+`bug` ships in a patch, a fix filed as `enhancement` turns a patch into a
+minor. In the finding, say which release each type calls for. A merge request
+that only changes the type of an earlier fragment corrects the version of the
+next release: check that the new type fits the code of merge request
+`!<MR>`.
+
 Severity: text that contradicts the code, or a setup that used to work and now
 fails with neither a `breaking-change` entry nor a sentence on what to change,
 is `must_fix`; wrong type, tag or voice is `should_fix`;

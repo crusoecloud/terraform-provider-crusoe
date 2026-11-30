@@ -9,10 +9,8 @@
 #
 # Usage: scripts/changelog-build.sh [--dry-run]
 #   --dry-run        print the section instead of editing CHANGELOG.md
-#   VERSION=v1.2.3   override the version (default: next patch of
-#                    MAJOR_VERSION.MINOR_VERSION from versions.env, the same
-#                    rule scripts/tag_semver.sh applies in the GitHub release
-#                    workflow)
+#   The heading carries the version the fragments call for (release-common.sh,
+#   fragments_version), the one release-prepare.sh prepares.
 set -euo pipefail
 
 # github.com/hashicorp/go-changelog has no tagged releases; pin a commit.
@@ -26,7 +24,7 @@ dry_run=false
 [[ "${1:-}" == "--dry-run" ]] && dry_run=true
 
 cd "$(git rev-parse --show-toplevel)"
-. scripts/release-common.sh   # CHANGELOG, fetch_release_tags, release_tags, next_version
+. scripts/release-common.sh   # CHANGELOG, fetch_release_tags, release_tags, fragments_version
 
 fetch_release_tags || echo "changelog: warning, could not fetch the release tags from GitHub; using local tags" >&2
 last=$(release_tags | head -n 1)
@@ -41,7 +39,8 @@ if ! git cat-file -e "${last}:${ENTRIES_DIR}" 2>/dev/null; then
   last_ref="-"
 fi
 
-VERSION="${VERSION:-$(next_version)}"
+# Never from the environment: the fragments are the only source of the version.
+VERSION=$(fragments_version "$last" "${THIS_RELEASE:-HEAD}")
 
 # Not -local-fs: that mode checks refs out in this working tree and wipes
 # uncommitted work. The default mode clones the repo into memory instead.

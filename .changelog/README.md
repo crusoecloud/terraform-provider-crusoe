@@ -11,7 +11,9 @@ or only changes files no customer can notice: Markdown files, `docs/`,
 `examples/`, `templates/`, `.gitlab-ci.yml`, `.gitlab/`, `.github/`, `.claude/`,
 `.gitignore`, `.golangci.yml`, `mise.toml`, `versions.env`, Go test files,
 Terraform test files (`*.tftest.hcl`) and `testdata/`. Those are skipped
-automatically, with the file list in the job log.
+automatically, with the file list in the job log. A merge request that only
+corrects earlier fragments needs none of its own either (see "Correcting a
+fragment").
 
 ## When is an entry needed
 
@@ -86,12 +88,14 @@ A merge request with several changes uses several blocks in the same file:
 | `deprecation` | DEPRECATIONS | Still works, will be removed later |
 | `note` | NOTES | Anything else users should know |
 
-The type also says which release the entry calls for: `breaking-change` a
-major, `feature`, `enhancement` and `deprecation` a minor, the others a
-patch. `prepare_release` stops when `version` was left empty and the
-fragments call for more than a patch, and otherwise says so in its log and in
-the release-prep merge request; the releaser decides (RELEASING.md, "1. Run
-`prepare_release`").
+The type also decides the version of the next release: a `breaking-change`
+entry makes it a major, a `feature`, `enhancement` or `deprecation` entry a
+minor, the others a patch. `prepare_release` takes the version from the
+fragments merged since the last tag and has no version input, so choose the
+type for what the change is, not for the release you expect. A release that
+comes out with the wrong version has a fragment with the wrong type: correct
+it ("Correcting a fragment" below) and run `prepare_release` again
+(RELEASING.md, "The version comes from the fragments").
 
 A `breaking-change` entry ships in a planned major release, and the merge
 request description links the plan with a line `Breaking change plan:
@@ -107,6 +111,21 @@ the plan line. The review bot flags a breaking change that has no entry
 
 The sections written by hand up to 1.8.0 used NEW FEATURES and UPGRADE NOTES
 for what is `feature` and `breaking-change` here.
+
+## Correcting a fragment
+
+A fragment that is already on `main` is corrected where it is: edit
+`.changelog/<MR>.txt`, the file of the merge request that made the change, in
+a new merge request. Add the fragment a merged change should have had the
+same way, under that merge request's number. Such a merge request needs no
+fragment of its own and no label: when a merge request changes nothing but
+fragments (and files no customer can notice), `changelog_check` checks the
+fragments it adds or changes and asks for nothing else. In any other merge
+request, the earlier fragments it touches are checked next to its own.
+
+If the release-prep merge request is already open, run `prepare_release`
+again once the correction is merged ([`RELEASING.md`](../RELEASING.md)): the
+section is rendered again from the fragments.
 
 ## Product tag and title for Crusoe Updates
 

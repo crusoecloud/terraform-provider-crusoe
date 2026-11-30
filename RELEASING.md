@@ -6,10 +6,9 @@
    the commits that would ship and, under `.changelog/`, the fragments that
    become the release notes.
 2. Open the [latest pipeline on `main`](https://gitlab.com/crusoeenergy/island/external/terraform-provider-crusoe/-/pipelines/latest?ref=main),
-   select the name of the `prepare_release` job and press "Run job". Leave
-   `version` empty for a patch release; type `minor`, `major` or `vX.Y.0` for
-   a minor or major one. Left empty, the job stops if the fragments call for
-   more than a patch, and says which value to set.
+   run the `prepare_release` job (the play button) and confirm. There is
+   nothing to fill in: the job takes the version from the fragments, a patch,
+   a minor or a major, and its log says which entries decided it.
 3. The job opens the merge request `Prepare release vX.Y.Z` into `main`,
    assigned to you. Read the changelog section and merge it.
 4. That merge opens a second merge request, `Release vX.Y.Z` into `release`.
@@ -36,31 +35,32 @@ reviews.
 ### 1. Run `prepare_release`
 
 Open the [latest pipeline on `main`](https://gitlab.com/crusoeenergy/island/external/terraform-provider-crusoe/-/pipelines/latest?ref=main)
-and select the name of the `prepare_release` job: the job page has a
-`version` field and a "Run job" button. (The play icon in the pipeline graph
-skips the form; it asks for confirmation and then runs the job with the
-default.) Leave `version` empty for a patch release: the job takes the next
-patch of `MAJOR_VERSION.MINOR_VERSION` in `versions.env`, counted from the tags
-on GitHub, the same rule `tag_semver.sh` applies in the workflow. For a minor
-or major release, enter `minor`, `major` or the exact `vX.Y.0` (the `v` is
-optional): the job bumps `versions.env` in the same commit, so the merge
-request carries both files. A patch number cannot be skipped: the workflow
-always creates the one after the latest tag, and the job refuses anything
-else.
+and run the `prepare_release` job: the play icon in the pipeline graph, or
+"Run job" on the job page. It asks for confirmation and takes no input.
 
-The fragments say which release they call for: a `breaking-change` entry a
-major, a `feature`, `enhancement` or `deprecation` entry a minor, anything
-else a patch (see "Types" in `.changelog/README.md`). The job compares that
-with the version it prepares. With `version` empty, it stops when the
-fragments call for more than a patch and says which value to set. With
-`version` set, it prepares what was asked and, when the fragments call for
-more, says so in its log and at the top of the merge request. It never bumps
-on its own: to change your mind, retry the job with `version` set to
-`minor` or `major`; it opens the merge request for that version and closes
-the one it had opened. A release in flight changes number the same way: when
-the top section of `CHANGELOG.md` was prepared but never tagged, the new
-version replaces it, and its candidate into `release` is closed when the new
-one is cut; do not merge the old candidate meanwhile.
+#### The version comes from the fragments
+
+Nobody types the version. The job counts it from the latest tag on GitHub, by
+the types of the fragments merged since (see "Types" in
+`.changelog/README.md`): a `breaking-change` entry makes the release a major,
+a `feature`, `enhancement` or `deprecation` entry a minor, anything else a
+patch. For a minor or major it bumps `versions.env` in the same commit, so
+the merge request carries both files and `tag_semver.sh` creates the same
+number in the workflow. The job log and the top of the merge request say why:
+how many entries of each type there are, and which fragments decided, each
+named after its merge request.
+
+If that is not the version you expected, a fragment has the wrong type: an
+`enhancement` that is really a bug fix turns a patch into a minor. The
+release is not the place to overrule it. Correct the type in
+`.changelog/<MR>.txt` through a merge request into `main`, which needs no
+fragment of its own (see "Correcting a fragment" in `.changelog/README.md`),
+then run `prepare_release` on the new `main`: it opens the merge request for
+the new version and closes the one it had opened. A release in flight
+changes number the same way: when the top section of `CHANGELOG.md` was
+prepared but never tagged, the new version replaces it, `versions.env`
+follows, and its candidate into `release` is closed when the new one is cut;
+do not merge the old candidate meanwhile.
 
 The job renders the fragments added since the last tag into a new
 `## vX.Y.Z (date)` section at the top of `CHANGELOG.md`, commits it on
@@ -85,14 +85,14 @@ anyway. The release-prep merge request needs no fragment and no label:
 
 If more work lands on `main` before the release is cut and it should ship too,
 run `prepare_release` again on the new `main`: the section is rendered again
-and the merge request updated, as long as the version is not tagged yet.
+and the merge request updated, as long as the version is not tagged yet. When
+the new fragments call for a bigger release, the job opens the merge request
+for that version instead and closes the other one.
 
 Once the job has run on a pipeline, or was cancelled, its page shows "Retry"
-instead of "Run job". "Retry" runs it again with the same `version`; the
-arrow next to it, "Retry job with modified values", brings the form back,
-for a run with a different `version` (a minor instead of a patch, say)
-without a new pipeline. A new commit on `main` starts a new pipeline anyway,
-with a fresh "Run job".
+instead of "Run job": it runs the job again on the same commit. A new commit
+on `main` starts a new pipeline, with a fresh "Run job"; after a merge, run
+the job there.
 
 ### 2. Get the release merge request approved
 
@@ -155,18 +155,19 @@ every step can be done locally when CI is unavailable.
 
 ```sh
 git fetch origin
-git checkout -b release-prep/v1.8.1 origin/main
-make changelog                     # minor or major: bump versions.env first,
-git add CHANGELOG.md versions.env  # then VERSION=v1.9.0 make changelog
-git commit -m "Prepare release v1.8.1"
+git checkout origin/main
+scripts/release-prepare.sh    # works out the version, bumps versions.env for
+                              # a minor or major, renders CHANGELOG.md and
+                              # commits on release-prep/vX.Y.Z
 git push -u origin release-prep/v1.8.1
 ```
 
-`make changelog-preview` prints the section without touching the file, and
-`scripts/release-prepare.sh` does the three middle lines in one go (with
-`VERSION=v1.9.0` it also bumps `versions.env`). The scripts fetch the tags from
-GitHub themselves. Until the version is tagged, running `make changelog` again
-replaces the section. Open the merge request into `main` and merge it. Then:
+Without the bot's token the script stops before pushing and leaves the merge
+request text in `release-prep-mr.md`. `make changelog-preview` prints the
+section, under the version the fragments call for, without touching any file.
+The scripts fetch the tags from GitHub themselves. Until the version is
+tagged, running the script again replaces the section. Open the merge request
+into `main` and merge it. Then:
 
 ```sh
 git fetch origin

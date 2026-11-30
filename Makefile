@@ -75,7 +75,7 @@ docs-ci: build-deps
 	@git diff --exit-code docs/* # fail if doc autogen produces a diff
 
 .PHONY: changelog
-changelog: ## Renders .changelog/ fragments since the last release tag into CHANGELOG.md (VERSION=vX.Y.Z to override)
+changelog: ## Renders .changelog/ fragments since the last release tag into CHANGELOG.md, under the version they call for
 	@echo "==> $@"
 	@scripts/changelog-build.sh
 

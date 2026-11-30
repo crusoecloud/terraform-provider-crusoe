@@ -213,7 +213,7 @@ export MAJOR_VERSION=0
 export MINOR_VERSION=6
 ```
 
-Update this file **only for major or minor version bumps**, in the same release-prep commit on `main` that adds the changelog section (`prepare_release` with `version` set to `vX.Y.0` does both, see [`RELEASING.md`](RELEASING.md)), never on the `release` branch. Patch versions are counted by the release workflow.
+This file changes **only for major or minor version bumps**, in the same release-prep commit on `main` that adds the changelog section: `prepare_release` does both when the changelog fragments call for a minor or a major (see [`RELEASING.md`](RELEASING.md)). Never edit it on the `release` branch. Patch versions are counted by the release workflow.
 
 ## Contributing
 

@@ -70,13 +70,20 @@ fragments_since() {
   fi
 }
 
-# fragment_types_since LAST [THIS]: the release-note type of every block in
+# fragment_entries_since LAST [THIS]: "<fragment> <type>" for every block in
 # those fragments, one per line, read at THIS.
-fragment_types_since() {
-  local f
+fragment_entries_since() {
+  local f t
   while IFS= read -r f; do
-    git show "${2:-HEAD}:${f}" | sed -n 's/^```release-note:\([a-z-]*\).*/\1/p'
+    while IFS= read -r t; do
+      echo "${f} ${t}"
+    done < <(git show "${2:-HEAD}:${f}" | sed -n 's/^```release-note:\([a-z-]*\).*/\1/p')
   done < <(fragments_since "$1" "${2:-HEAD}")
+}
+
+# fragment_types_since LAST [THIS]: the types alone, one per line.
+fragment_types_since() {
+  fragment_entries_since "$1" "${2:-HEAD}" | awk '{ print $2 }'
 }
 
 # fragment_type_counts LAST [THIS]: "2 feature, 1 bug", most frequent first.
@@ -98,9 +105,10 @@ bump_for_types() {
   echo "$bump"
 }
 
-# suggested_bump LAST [THIS]: what the fragments since LAST call for. Below
-# 1.0.0 anything may change, so a breaking change calls for a minor there.
-suggested_bump() {
+# fragments_bump LAST [THIS]: the release the fragments since LAST call for,
+# which is the release prepare_release prepares. Below 1.0.0 anything may
+# change, so a breaking change calls for a minor there.
+fragments_bump() {
   local bump
   # shellcheck disable=SC2046 # one word per type on purpose
   bump=$(bump_for_types $(fragment_types_since "$1" "${2:-HEAD}"))
@@ -108,17 +116,21 @@ suggested_bump() {
   echo "$bump"
 }
 
-# bump_kind VERSION LAST: how VERSION differs from LAST: major, minor or patch.
-bump_kind() {
-  local v=${1#v} last=${2#v}
-  if [[ "${v%%.*}" != "${last%%.*}" ]]; then echo major
-  elif [[ "${v%.*}" != "${last%.*}" ]]; then echo minor
-  else echo patch; fi
-}
-
-# bump_rank KIND: patch 0, minor 1, major 2, to compare two kinds.
-bump_rank() {
-  case "$1" in major) echo 2 ;; minor) echo 1 ;; *) echo 0 ;; esac
+# bump_drivers KIND LAST [THIS]: the entries that call for KIND, the reason
+# for the version, as "!701 (enhancement), !705 (feature)". A fragment is
+# named after its merge request; one with several entries of a type is named
+# once.
+bump_drivers() {
+  local kind=$1 last=$2 f t bump name out=""
+  while read -r f t; do
+    bump=$(bump_for_types "$t")
+    [[ "$bump" == major && "${last#v}" == 0.* ]] && bump=minor
+    [[ "$bump" == "$kind" ]] || continue
+    name=${f##*/}; name=${name%.txt}
+    [[ "$name" =~ ^[0-9]+$ ]] && name="!${name}"
+    [[ ", ${out}, " == *", ${name} (${t}), "* ]] || out+="${out:+, }${name} (${t})"
+  done < <(fragment_entries_since "$last" "${3:-HEAD}")
+  echo "$out"
 }
 
 # bump_version KIND LAST: the version after the release tag LAST for KIND =
@@ -132,6 +144,12 @@ bump_version() {
     minor) echo "v${major}.$((minor + 1)).0" ;;
     *) echo "v${major}.${minor}.$((patch + 1))" ;;
   esac
+}
+
+# fragments_version LAST [THIS]: the version the fragments since LAST call
+# for: the only way a release gets its number.
+fragments_version() {
+  bump_version "$(fragments_bump "$1" "${2:-HEAD}")" "$1"
 }
 
 # The version named by the top section of CHANGELOG.md; empty when there is

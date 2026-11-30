@@ -44,7 +44,8 @@ changelog_release_check:
     - scripts/release-check.sh
 
 # The release jobs (RELEASING.md). prepare_release is the
-# click that starts a release: on a main pipeline it renders CHANGELOG.md and
+# click that starts a release: on a main pipeline it works out the version
+# from the changelog fragments (it takes no input), renders CHANGELOG.md and
 # opens the release-prep merge request. cut_release_candidate runs on main when
 # CHANGELOG.md changes, that is when the prep merges, and opens the merge
 # request into release from rc/<version>. Both commit and push as the release
@@ -55,18 +56,11 @@ prepare_release:
   stage: build
   needs: []
   manual_confirmation: >-
-    YOU ARE ABOUT TO PREPARE A PATCH RELEASE. IS THAT WHAT YOU WANT? For a
-    minor or major release, cancel and set "version" to minor, major or vX.Y.0
-    on the job page; with "version" empty the job stops if the fragments call
-    for more. Nothing is published yet: this only opens the release-prep merge
-    request.
+    Prepare the release? The version comes from the changelog fragments merged
+    since the last release, and the job log says which entries decide it.
+    Nothing is published yet: this only opens the release-prep merge request.
   variables:
     GIT_DEPTH: 0   # go-changelog walks the history from the last tag
-  inputs:
-    version:
-      default: ""
-      description: 'Empty: the next patch of versions.env, or a stop when the fragments call for more. patch, minor, major or vX.Y.0: prepared as asked; the job bumps versions.env in the same commit for a minor or major.'
-      regex: '^(v?[0-9]+\.[0-9]+\.[0-9]+|patch|minor|major)?$'
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: manual
@@ -79,7 +73,7 @@ prepare_release:
       when: manual
       allow_failure: true
   script:
-    - 'VERSION="${{ job.inputs.version }}" scripts/release-prepare.sh'
+    - scripts/release-prepare.sh
   artifacts:
     when: always
     expire_in: 1 week
