@@ -17,12 +17,14 @@ automatically, with the file list in the job log.
 
 For anything a customer can notice: a new resource, data source or attribute, a
 changed default, a changed plan or apply behaviour, a fixed bug, a security fix,
-a deprecation, a breaking change. Not for refactors, build or release tooling,
+a deprecation, a breaking change, a schema description that now says something
+new or corrects a wrong statement. Not for refactors, build or release tooling,
 or dependency bumps with no visible effect; add the `skip-changelog` label for
 those, with a line `No changelog: <why>` in the merge request description (the
-label skips the check, the line says why, for the reviewer). Tests, docs,
-examples and CI config need nothing: CI skips the check when a merge request
-touches only those.
+label skips the check, the line says why, for the reviewer). Tests, the files
+in `docs/`, `examples/` and `templates/`, and CI config need nothing: CI skips
+the check when a merge request touches only those. A schema description lives
+in the Go code, so a change to it is not a docs change.
 
 ### Changes behind a server-side flag
 
@@ -170,7 +172,9 @@ branch's diff and merge request, and tells a change behind a server-side flag
 (no fragment, `skip-changelog`) from one every customer sees. Before writing
 anything it asks what the diff cannot answer: whether a bug fix or an
 enhancement deserves a site entry, which product when two fit, which title.
-Then it writes the text and the title in the site's voice, saves
+Then it writes the text and the title in the site's voice. Before it saves
+the fragment, it checks each claim in the text against the diff, as the review
+bot does (`.crusoe-review/changelog-fragment.md`). Then it saves
 `.changelog/<MR>.txt` and runs the check. Claude Code also runs it on its own
 when a branch with a customer-visible change is about to become a merge
 request. Read what it wrote before you push: the author owns the fragment.
