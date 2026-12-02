@@ -53,3 +53,15 @@ terraform
 release-notes.md
 release-manifest.json
 dist/
+
+# Project tooling and shared test reports.
+.mise-data/
+.cache/
+coverage.out
+coverage.out.tmp
+coverage.html
+coverage.xml
+junit.xml
+gl-code-quality-report.json
+mise.local.toml
+mise.local.lock

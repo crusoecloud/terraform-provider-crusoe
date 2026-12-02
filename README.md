@@ -160,7 +160,7 @@ terraform plan
 
 To develop the Terraform provider, you'll need a recent version of [golang](https://go.dev/doc/install) installed.
 
-This repository includes a `mise.toml` that pins the Go toolchain along with `golangci-lint`, `terraform`, and `tfplugindocs`. If you use [mise](https://mise.jdx.dev), run `mise install` to provision them; otherwise install a recent version of [golang](https://go.dev/doc/install) yourself.
+This repository uses `mise.toml` to select Go from `go.mod` and pin `golangci-lint`, `terraform`, and `tfplugindocs`. If you use [mise](https://mise.jdx.dev), run `mise install` to provision them; otherwise install a recent version of [golang](https://go.dev/doc/install) yourself.
 
 Add the following to your `~/.terraformrc`
 
@@ -177,6 +177,20 @@ provider_installation {
   direct {}
 }
 ```
+
+Run `mise install` once to bootstrap the project tools. Go follows `go.mod`;
+`mise.toml` pins the linter, Terraform, and documentation helpers. Existing Make
+targets delegate to mise, and shared tasks can also be called directly, for example
+`mise run go:test:cover` and `mise run go:lint:check`.
+
+GitLab uses the shared Go coverage, race, tidy, and lint jobs. Lint runs in merge
+requests and merge trains using the shared policy. Reports use the
+shared `junit.xml`, `coverage.*`, and `gl-code-quality-report.json` paths. `make
+test-ci BUILDTAGS=...` retains test-tag selection. The signed GitHub release,
+Terraform Registry publication, release preparation jobs, and docs notification
+workflow continue to use the existing release branch and scripts.
+Standalone CI release helpers reuse the shared mise image without tool setup;
+release jobs that need Go still extend the shared mise job.
 
 Run `make install` to build a provider and install it into your go-path. Then, you should be able to run `terraform apply` with the provided examples. (Under mise this lands in mise's Go bin, which is where the `$GOPATH/bin/` override above resolves, so the snippet works unchanged.)
 
