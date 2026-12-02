@@ -34,7 +34,7 @@ lint:
 	@mise run go:lint:check
 
 lint-ci:
-	@mise run go:lint:check -- --timeout=20m0s ./...
+	@mise run go:lint:check
 
 docs:
 	@mise run go:generate:check

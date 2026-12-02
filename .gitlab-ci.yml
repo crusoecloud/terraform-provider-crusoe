@@ -13,39 +13,9 @@ variables:
   PLATFORMS: "linux/amd64"
   GOTOOLCHAIN: auto
 
-# Keep provider tests and generated-document checks on main/release, MRs,
-# and custom tags. Lint uses the shared MR and merge-train policy.
-.provider_checks:
-  rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "release" || $CI_MERGE_REQUEST_ID'
-    - if: '$CI_COMMIT_TAG && $CI_COMMIT_TAG !~ /^(.+\/)?v[0-9]+\.[0-9]+\.[0-9]+$/'
-
-.go_rules:
-  rules: !reference [.provider_checks, rules]
-
-versions:
-  rules: !reference [.provider_checks, rules]
-
-go_build:
-  rules:
-    - if: '$GOOS != "linux" || $GOARCH != "amd64"'
-      when: never
-    - !reference [.provider_checks, rules]
-
-go_test_race:
-  rules: !reference [.provider_checks, rules]
-
-go_mod_tidy:
-  rules: !reference [.provider_checks, rules]
-
-golangci_lint:
-  script:
-    - mise run go:lint:check -- --timeout=20m0s ./...
-
 # Terraform-download failures have historically been tolerated; generated
 # documentation drift remains blocking. make docs is the strict local check.
 go_generate:
-  rules: !reference [.provider_checks, rules]
   script:
     - mise run docs:check
 
