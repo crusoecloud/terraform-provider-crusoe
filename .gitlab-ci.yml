@@ -1,4 +1,5 @@
 include:
+  - component: $CI_SERVER_FQDN/crusoeenergy/tools/release-notify@shiqi-release-notify-component
   - component: $CI_SERVER_FQDN/crusoeenergy/tools/mise@master
   - component: $CI_SERVER_FQDN/crusoeenergy/tools/go@master
     inputs:
@@ -135,75 +136,17 @@ tag_semver:
 # nothing: the GitHub workflow announces the release itself, and reports its own
 # failures (.github/workflows/tag-release.yml).
 notify_release_branch_failure:
-  stage: .post
-  image: curlimages/curl:latest
-  when: on_failure
+  extends: .release_notify_failure
   rules:
     - if: '$CI_COMMIT_BRANCH == "release" && $CI_PIPELINE_SOURCE == "push"'
-  script:
-    - |
-      if [ -z "$SLACK_CCX_CI_RELEASES_WEBHOOK_URL" ]; then
-        echo "SLACK_CCX_CI_RELEASES_WEBHOOK_URL not configured; skipping Slack notification." >&2
-        exit 0
-      fi
-    - COMMIT_SHORT=$(echo $CI_COMMIT_SHA | cut -c1-8)
-    - |
-      # JSON-escape: display names are free text, and the curl image has no jq.
-      TRIGGERED_BY=$(printf '%s' "$GITLAB_USER_NAME" | sed 's/\\/\\\\/g; s/"/\\"/g')
-    - |
-      curl -sS --fail-with-body --max-time 10 -X POST "$SLACK_CCX_CI_RELEASES_WEBHOOK_URL" \
-        -H 'Content-Type: application/json' \
-        -d '{
-          "text": "Terraform Provider Crusoe release branch pipeline failed",
-          "blocks": [
-            {
-              "type": "header",
-              "text": {
-                "type": "plain_text",
-                "text": "Terraform Provider Crusoe Release Branch Pipeline Failed"
-              }
-            },
-            {
-              "type": "section",
-              "fields": [
-                {
-                  "type": "mrkdwn",
-                  "text": "*Branch:*\n'"$CI_COMMIT_BRANCH"'"
-                },
-                {
-                  "type": "mrkdwn",
-                  "text": "*Commit:*\n'"$COMMIT_SHORT"'"
-                },
-                {
-                  "type": "mrkdwn",
-                  "text": "*Triggered by:*\n'"$TRIGGERED_BY"'"
-                }
-              ]
-            },
-            {
-              "type": "section",
-              "text": {
-                "type": "mrkdwn",
-                "text": "The GitHub release workflow does not wait for this pipeline: check whether it published the release, and fix the failing jobs on `main`."
-              }
-            },
-            {
-              "type": "actions",
-              "elements": [
-                {
-                  "type": "button",
-                  "text": {
-                    "type": "plain_text",
-                    "text": "View Failed Pipeline"
-                  },
-                  "url": "'"$CI_PIPELINE_URL"'",
-                  "style": "danger"
-                }
-              ]
-            }
-          ]
-        }'
-  allow_failure: true
+  variables:
+    RELEASE_NOTIFY_WEBHOOK_URL: $SLACK_CCX_CI_RELEASES_WEBHOOK_URL
+    RELEASE_NOTIFY_NAME: Terraform Provider Crusoe
+    RELEASE_NOTIFY_TITLE: Terraform Provider Crusoe Release Branch Pipeline Failed
+    RELEASE_NOTIFY_TEXT: Terraform Provider Crusoe release branch pipeline failed
+    RELEASE_NOTIFY_MESSAGE: >-
+      The GitHub release workflow does not wait for this pipeline: check whether
+      it published the release, and fix the failing jobs on `main`.
 
 # Crusoe Updates (RELEASING.md): once the GitHub release carries
 # release-manifest.json, the docs pipeline imports it and opens the merge
