@@ -10,6 +10,12 @@ https://github.com/crusoecloud/terraform-provider-crusoe/releases
 
 <!-- new releases go below this line -->
 
+## v1.9.2 (2026-12-10)
+
+NOTES:
+
+* You can now look up the `CRUSOE_*` environment variables in the provider documentation. The documentation also shows which source the provider uses for credentials, the profile, the API endpoint and the default project when your provider block, your environment and `~/.crusoe/config` disagree. (!369)
+
 ## v1.9.1 (2026-11-20)
 
 BUG FIXES:
